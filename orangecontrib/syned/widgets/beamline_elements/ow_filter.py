@@ -44,5 +44,13 @@ class OWFilter(OWOpticalElement):
         ChemicalFormulaParser.parse_formula(self.material)
         congruence.checkStrictlyPositiveNumber(self.thickness, "Thickness")
 
+    @classmethod
+    def syned_classes(cls): return (Filter,)
+
+    def populate_specific_from_syned(self, optical_element):
+        self.material  = optical_element._material
+        self.thickness = optical_element._thickness
+        return []
+
 add_widget_parameters_to_module(__name__)
 

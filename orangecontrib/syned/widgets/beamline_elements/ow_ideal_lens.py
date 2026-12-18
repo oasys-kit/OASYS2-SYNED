@@ -39,5 +39,12 @@ class OWIdealLens(OWOpticalElement):
         congruence.checkStrictlyPositiveNumber(self.focal_x, "Horizontal Focal Length")
         congruence.checkStrictlyPositiveNumber(self.focal_y, "Vertical Focal Length")
 
+    @classmethod
+    def syned_classes(cls): return (IdealLens,)
+
+    def populate_specific_from_syned(self, optical_element):
+        self.focal_x = optical_element._focal_x
+        self.focal_y = optical_element._focal_y
+        return []
 
 add_widget_parameters_to_module(__name__)

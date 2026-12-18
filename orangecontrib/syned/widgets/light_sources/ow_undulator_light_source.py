@@ -207,5 +207,7 @@ Approximated coherent fraction at 1st harmonic:
     def gamma(self):
         return 1e9*self.electron_energy_in_GeV / (codata.m_e *  codata.c**2 / codata.e)
 
+    @classmethod
+    def syned_classes(cls): return (Undulator,)
 
 add_widget_parameters_to_module(__name__)

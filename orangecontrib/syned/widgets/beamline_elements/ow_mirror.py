@@ -17,7 +17,7 @@ class OWMirror(OWOpticalElementWithSurfaceShape):
     icon = "icons/mirror.png"
     priority = 6
 
-    coating_flag = 1
+    coating_flag = Setting(1)
     coating_material = Setting("Pt")
     coating_thickness = Setting(0.0)
 
@@ -69,5 +69,18 @@ class OWMirror(OWOpticalElementWithSurfaceShape):
             congruence.checkEmptyString(self.coating_material, "Coating Material")
             ChemicalFormulaParser.parse_formula(self.coating_material)
             congruence.checkStrictlyPositiveNumber(self.coating_thickness, "Coating Thickness")
+
+    @classmethod
+    def syned_classes(cls): return (Mirror,)
+
+    def populate_specific_from_syned(self, optical_element):
+        if optical_element._coating is None:
+            self.coating_flag = 0
+        else:
+            self.coating_flag = 1
+            self.coating_material  = optical_element._coating
+            self.coating_thickness = 0.0 if optical_element._coating_thickness is None else optical_element._coating_thickness
+        self.set_visibility()
+        return []
 
 add_widget_parameters_to_module(__name__)

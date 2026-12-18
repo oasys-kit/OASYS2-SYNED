@@ -114,11 +114,7 @@ class OWOpticalElement(OWWidget, WidgetDecorator, openclass=True):
 
             if self.beamline is None: self.beamline = Beamline()
 
-            beamline_element = BeamlineElement(optical_element=self.get_optical_element(),
-                                               coordinates=ElementCoordinates(p=self.p,
-                                                                              q=self.q,
-                                                                              angle_radial=numpy.radians(self.angle_radial),
-                                                                              angle_azimuthal=numpy.radians(self.angle_azimuthal)))
+            beamline_element = self.get_beamline_element()
 
             output_beamline = self.beamline.duplicate()
             output_beamline.append_beamline_element(beamline_element=beamline_element)
@@ -135,6 +131,60 @@ class OWOpticalElement(OWWidget, WidgetDecorator, openclass=True):
 
     def get_optical_element(self):
         raise NotImplementedError()
+
+    def get_beamline_element(self):
+        return BeamlineElement(optical_element=self.get_optical_element(),
+                               coordinates=ElementCoordinates(p=self.p,
+                                                              q=self.q,
+                                                              angle_radial=numpy.radians(self.angle_radial),
+                                                              angle_azimuthal=numpy.radians(self.angle_azimuthal)))
+
+    # -----------------------------------------------------
+    # populate the widget from SYNED objects (e.g. read from a json file)
+
+    @classmethod
+    def syned_classes(cls):
+        """
+        The SYNED optical element classes this widget represents (subclasses match too, unless
+        another widget declares a more specific class). To be defined in the child widget.
+        """
+        raise NotImplementedError("syned_classes() must be defined in " + cls.__name__)
+
+    def populate_from_syned(self, beamline_element):
+        """
+        Copy a SYNED BeamlineElement into the widget settings.
+
+        Fills the parts shared by all the optical elements (name, coordinates, boundary and surface
+        shapes, according to the widget base class), then calls populate_specific_from_syned().
+
+        Returns
+        -------
+        list of str
+            Notes on values that the widget represents differently or cannot represent.
+        """
+        optical_element = beamline_element.get_optical_element()
+        self.oe_name = optical_element.get_name()
+        notes  = self._populate_coordinates_from_syned(beamline_element.get_coordinates())
+        notes += self._populate_shapes_from_syned(optical_element)
+        notes += self.populate_specific_from_syned(optical_element) or []
+        return notes
+
+    def populate_specific_from_syned(self, optical_element):
+        """
+        Copy the values specific to this widget (e.g. coating, crystal material...); return a list of notes.
+        To be defined in the child widget (return [] if there is nothing specific).
+        """
+        raise NotImplementedError("populate_specific_from_syned() must be defined in " + type(self).__name__)
+
+    def _populate_coordinates_from_syned(self, coordinates):
+        self.p = coordinates.p()
+        self.q = coordinates.q()
+        self.angle_radial    = round(numpy.degrees(coordinates.angle_radial()), 10)
+        self.angle_azimuthal = round(numpy.degrees(coordinates.angle_azimuthal()), 10)
+        return []
+
+    def _populate_shapes_from_syned(self, optical_element):
+        return []
 
     @Inputs.syned_data
     def receive_syned_data(self, data):
@@ -221,6 +271,40 @@ class OWOpticalElementWithBoundaryShape(OWOpticalElement):
         
         return boundary_shape
     
+    def _populate_shapes_from_syned(self, optical_element):
+        notes = super()._populate_shapes_from_syned(optical_element)
+        notes += self._populate_boundary_from_syned(optical_element.get_boundary_shape())
+        self.set_Shape()
+        return notes
+
+    def _populate_boundary_from_syned(self, boundary):
+        if boundary is None or type(boundary) is BoundaryShape:
+            return ["No boundary shape (unlimited): widget left with its default dimensions; set them before sending."]
+        if type(boundary) is Rectangle:
+            self.shape  = 0
+            self.width  = boundary._x_right - boundary._x_left
+            self.height = boundary._y_top - boundary._y_bottom
+            self.horizontal_shift = 0.5 * (boundary._x_right + boundary._x_left)
+            self.vertical_shift   = 0.5 * (boundary._y_top + boundary._y_bottom)
+        elif type(boundary) is Ellipse:
+            self.shape  = 2
+            self.min_ax = boundary._a_axis_max - boundary._a_axis_min
+            self.maj_ax = boundary._b_axis_max - boundary._b_axis_min
+            self.horizontal_shift = 0.5 * (boundary._a_axis_max + boundary._a_axis_min)
+            self.vertical_shift   = 0.5 * (boundary._b_axis_max + boundary._b_axis_min)
+        elif type(boundary) is Circle:
+            # the "Circle" option builds an Ellipse with full axes = "radius": use the Ellipse option
+            # with full axes = diameter, which gives the same geometry.
+            self.shape  = 2
+            self.min_ax = 2 * boundary._radius
+            self.maj_ax = 2 * boundary._radius
+            self.horizontal_shift = boundary._x_center
+            self.vertical_shift   = boundary._y_center
+            return ["Circle boundary shown as an Ellipse with equal axes (same geometry)."]
+        else:
+            return ["Boundary shape %s is not supported by the widget: set it manually." % type(boundary).__name__]
+        return []
+
     def check_data(self):
         super().check_data()
 
@@ -563,6 +647,50 @@ class OWOpticalElementWithSurfaceShape(OWOpticalElementWithBoundaryShape):
                 
         
         return surface_shape
+
+    # exact class -> (surface_shape index, is_cylinder)
+    _SYNED_SURFACES = {Plane:       (0, 0),
+                       Sphere:      (1, 0), SphericalCylinder:  (1, 1),
+                       Ellipsoid:   (2, 0), EllipticalCylinder: (2, 1),
+                       Paraboloid:  (3, 0), ParabolicCylinder:  (3, 1),
+                       Hyperboloid: (4, 0), HyperbolicCylinder: (4, 1),
+                       Toroid:      (5, 0)}
+
+    def _populate_shapes_from_syned(self, optical_element):
+        notes = super()._populate_shapes_from_syned(optical_element)
+        notes += self._populate_surface_from_syned(optical_element.get_surface_shape())
+        self.set_SurfaceParameters()
+        return notes
+
+    def _populate_surface_from_syned(self, surface):
+        if surface is None or type(surface) is SurfaceShape:
+            return ["No surface shape defined (generic SurfaceShape): widget left as Plane; set it before sending."]
+        key = self._SYNED_SURFACES.get(type(surface))
+        if key is None:
+            return ["Surface shape %s is not supported by the widget: set it manually." % type(surface).__name__]
+
+        self.surface_shape, self.is_cylinder = key
+        self.convexity = Convexity.DOWNWARD if surface.get_convexity() == Convexity.DOWNWARD else Convexity.UPWARD
+        if self.is_cylinder:
+            self.cylinder_direction = Direction.SAGITTAL if surface._cylinder_direction == Direction.SAGITTAL else Direction.TANGENTIAL
+
+        # always the "Manual" options: the values are given
+        if isinstance(surface, Sphere):
+            self.calculate_sphere_parameter = 0
+            self.radius_surface = surface._radius
+        elif isinstance(surface, (Ellipsoid, Hyperboloid)):
+            if isinstance(surface, Ellipsoid): self.calculate_ellipsoid_parameter = 0
+            else:                              self.calculate_hyperboloid_parameter = 0
+            self.min_ax_surface = surface._min_axis
+            self.maj_ax_surface = surface._maj_axis
+        elif isinstance(surface, Paraboloid):
+            self.calculate_paraboloid_parameter = 0
+            self.parabola_parameter_surface = surface._parabola_parameter
+        elif isinstance(surface, Toroid):
+            self.calculate_torus_parameter = 0
+            self.min_radius_surface = surface._min_radius
+            self.maj_radius_surface = surface._maj_radius
+        return []
 
     def check_data(self):
         super().check_data()

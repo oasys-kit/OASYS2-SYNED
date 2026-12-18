@@ -54,5 +54,7 @@ class OWBMLightSource(OWLightSource):
         self.magnetic_field = magnetic_structure._magnetic_field
         self.length         = magnetic_structure._length
 
+    @classmethod
+    def syned_classes(cls): return (BendingMagnet,)
 
 add_widget_parameters_to_module(__name__)

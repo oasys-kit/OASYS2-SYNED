@@ -19,4 +19,10 @@ class OWBeamStopper(OWOpticalElementWithBoundaryShape):
         return BeamStopper(name=self.oe_name,
                             boundary_shape=self.get_boundary_shape())
 
+    @classmethod
+    def syned_classes(cls): return (BeamStopper,)
+
+    def populate_specific_from_syned(self, optical_element):
+        return []  # nothing specific
+
 add_widget_parameters_to_module(__name__)

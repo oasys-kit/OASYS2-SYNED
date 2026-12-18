@@ -34,5 +34,7 @@ class OWWigglerLightSource(OWInsertionDevice):
         self.period_length = magnetic_structure._period_length
         self.number_of_periods = magnetic_structure._number_of_periods
 
+    @classmethod
+    def syned_classes(cls): return (Wiggler,)
 
 add_widget_parameters_to_module(__name__)

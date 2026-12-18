@@ -328,6 +328,64 @@ class OWLightSource(OWWidget, openclass=True):
     def check_magnetic_structure_instance(self, magnetic_structure):
         raise NotImplementedError()
 
+    # -----------------------------------------------------
+    # populate the widget from SYNED objects (e.g. read from a json file)
+
+    @classmethod
+    def syned_classes(cls):
+        """
+        The SYNED magnetic structure classes this widget represents (subclasses match too, unless
+        another widget declares a more specific class). To be defined in the child widget.
+        """
+        raise NotImplementedError("syned_classes() must be defined in " + cls.__name__)
+
+    def populate_from_syned(self, light_source):
+        """
+        Copy a SYNED LightSource into the widget settings: name, electron beam, and the magnetic
+        structure through populate_magnetic_structure() (to be defined in the child widget).
+
+        The electron beam representation is chosen to be exact: zero emittance if all the moments
+        are zero, Twiss if there is dispersion, 2nd moments if there is a x-x' or y-y' correlation,
+        else sizes/divergences. The values used are written without rounding.
+
+        Returns
+        -------
+        list of str
+            Notes on values that the widget represents differently or cannot represent.
+        """
+        notes = []
+        electron_beam = light_source.get_electron_beam()
+        moments = electron_beam.get_moments_all(dispersion=False)
+        zero_emittance = all(m == 0.0 for m in moments)
+
+        self.source_name = light_source.get_name()
+        try:
+            self.populate_electron_beam(electron_beam)
+        except ValueError as e: # Twiss not computable (e.g. zero emittance): moments and sizes are set
+            if not zero_emittance: notes.append("Electron beam: %s" % str(e).split("\n")[0])
+        self.populate_magnetic_structure(light_source.get_magnetic_structure())
+
+        if zero_emittance:                           self.type_of_properties = 3
+        elif self._check_dispersion_presence():      self.type_of_properties = 2
+        elif moments[1] != 0.0 or moments[4] != 0.0: self.type_of_properties = 0
+        else:                                        self.type_of_properties = 1
+
+        # populate_electron_beam() rounds the values it shows (e.g. sizes to 1e-10): write the used ones exactly
+        if self.type_of_properties == 0:
+            (self.moment_xx, self.moment_xxp, self.moment_xpxp,
+             self.moment_yy, self.moment_yyp, self.moment_ypyp) = moments
+        elif self.type_of_properties == 1:
+            (self.electron_beam_size_h, self.electron_beam_divergence_h,
+             self.electron_beam_size_v, self.electron_beam_divergence_v) = electron_beam.get_sigmas_all(dispersion=False)
+        elif self.type_of_properties == 2:
+            (self.electron_beam_emittance_h, self.electron_beam_alpha_h, self.electron_beam_beta_h,
+             self.electron_beam_emittance_v, self.electron_beam_alpha_v, self.electron_beam_beta_v) = electron_beam.get_twiss_all()
+            (self.electron_beam_eta_h, self.electron_beam_etap_h,
+             self.electron_beam_eta_v, self.electron_beam_etap_v) = electron_beam.get_dispersion_all()
+
+        self.set_TypeOfProperties()
+        return notes
+
     def populate_magnetic_structure(self, magnetic_structure):
         raise NotImplementedError()
 

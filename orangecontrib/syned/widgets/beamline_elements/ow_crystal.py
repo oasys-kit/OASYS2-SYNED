@@ -125,4 +125,24 @@ class OWCrystal(OWOpticalElementWithSurfaceShape):
         congruence.checkNumber(self.miller_index_k, "Miller index k")
         congruence.checkNumber(self.miller_index_l, "Miller index l")
 
+    @classmethod
+    def syned_classes(cls): return (Crystal,)
+
+    def populate_specific_from_syned(self, optical_element):
+        self.material       = optical_element._material
+        self.miller_index_h = optical_element._miller_index_h
+        self.miller_index_k = optical_element._miller_index_k
+        self.miller_index_l = optical_element._miller_index_l
+        self.diffraction_geometry = optical_element._diffraction_geometry
+        asymmetry_deg = round(numpy.degrees(optical_element._asymmetry_angle), 10)
+        self.asymmetry_flag  = 0 if asymmetry_deg == 0.0 else 1
+        self.asymmetry_angle = asymmetry_deg
+        if optical_element._thickness is not None and optical_element._thickness >= 1e5:
+            self.thickness_thin_or_thick = 1 # thick (get_optical_element() uses 1e5)
+        else:
+            self.thickness_thin_or_thick = 0
+            self.thickness = 0.0 if optical_element._thickness is None else optical_element._thickness
+        self.set_visibility()
+        return []
+
 add_widget_parameters_to_module(__name__)

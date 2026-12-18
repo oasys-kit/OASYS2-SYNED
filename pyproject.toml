@@ -50,6 +50,9 @@ syned = "orangecontrib.syned"
 "Syned: Tools" = "orangecontrib.syned.widgets.tools"
 "Syned: Loops" = "orangecontrib.syned.widgets.loops"
 
+[project.entry-points."oasys2.menus"]
+synedmenu = "orangecontrib.syned.menu"
+
 [tool.setuptools]
 include-package-data = true
 zip-safe = false
@@ -60,6 +63,9 @@ exclude = ["*.tests", "*.tests.*", "tests.*", "tests"]
 # Under pyproject.toml, setuptools DEFAULTS this to true (= find_namespace_packages),
 # which would sweep in non-package dirs such as .../icons and .../misc.
 namespaces = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
 
 [tool.setuptools.package-data]
 "orangecontrib.syned.widgets.light_sources" = ["icons/*.png", "icons/*.jpg"]
