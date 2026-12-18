@@ -3,10 +3,11 @@ Widgets for SYNED (SYNchrotron Elements Dictionary) library
 
 ## Loading a SYNED json file into the canvas
 
-Menu **Syned > Load SYNED beamline from JSON file...** (or **...from JSON URL...**) reads a SYNED json file
-(a Beamline, a LightSource or a BeamlineElement) and creates one SYNED widget per element, filled with the
-values of the file and linked in beam order. A report lists what the widgets cannot represent and what must
-be set before sending data.
+Menu **Syned > Load SYNED beamline from JSON file(s)...** (or **...from JSON URL...**) reads one or several
+SYNED json files, each containing a Beamline, a LightSource or a BeamlineElement. For each file it creates
+one SYNED widget per element, in its own row, filled with the values of the file and linked in beam order.
+One report at the end lists, per file, what the widgets cannot represent and what must be set before
+sending data; a file that cannot be read is reported and the others are loaded.
 
 How a widget takes part (no list to update in the loader):
 

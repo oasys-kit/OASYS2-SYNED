@@ -396,4 +396,4 @@ def test_menu_discovered():
     from oasys2.canvas.registry import discovery
     menus = list(discovery.omenus_from_package("orangecontrib.syned.menu"))
     assert [type(m).__name__ for m in menus] == ["SynedMenu"]
-    assert menus[0].getSubMenuNamesList() == ["Load SYNED beamline from JSON file...", "Load SYNED beamline from JSON URL..."]
+    assert menus[0].getSubMenuNamesList() == ["Load SYNED beamline from JSON file(s)...", "Load SYNED beamline from JSON URL..."]

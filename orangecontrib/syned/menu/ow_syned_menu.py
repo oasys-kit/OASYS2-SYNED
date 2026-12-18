@@ -1,3 +1,5 @@
+import os
+
 from AnyQt.QtWidgets import QFileDialog, QInputDialog, QMessageBox
 
 from orangecanvas.scheme.link import SchemeLink
@@ -5,31 +7,30 @@ from oasys2.canvas.menus import menu as oasys_menu
 
 from syned.util.json_tools import load_from_json_file, load_from_json_url
 
-from orangecontrib.syned.util.json_to_canvas import as_beamline, build_canvas
+from orangecontrib.syned.util.json_to_canvas import as_beamline, build_canvas, discover_widget_mappings, WidgetMappings
 
 
 class SynedMenu(oasys_menu.OMenu):  # referenced through the module: the discovery instantiates every OMenu subclass found here
     def __init__(self):
         super().__init__(name="Syned")
-        self.addSubMenu("Load SYNED beamline from JSON file...")
+        self.addSubMenu("Load SYNED beamline from JSON file(s)...")
         self.addSubMenu("Load SYNED beamline from JSON URL...")
 
     def executeAction_1(self, action):
-        file_name, _ = QFileDialog.getOpenFileName(self.canvas_main_window, "Load SYNED beamline", "", "JSON files (*.json);;All files (*)")
-        if file_name: self._load(lambda: load_from_json_file(file_name), file_name)
+        file_names, _ = QFileDialog.getOpenFileNames(self.canvas_main_window, "Load SYNED beamline(s)", "",
+                                                     "JSON files (*.json);;All files (*)")
+        if file_names: self._load([(file_name, (lambda f=file_name: load_from_json_file(f))) for file_name in file_names])
 
     def executeAction_2(self, action):
         url, ok = QInputDialog.getText(self.canvas_main_window, "Load SYNED beamline", "URL of the SYNED json file:")
         url = url.strip()
-        if ok and url: self._load(lambda: load_from_json_url(url), url)
+        if ok and url: self._load([(url, lambda: load_from_json_url(url))])
 
-    def _load(self, loader, source):
-        try:
-            beamline = as_beamline(loader())
-        except Exception as e:
-            self.showCriticalMessage("Error reading SYNED json from %s:\n%s" % (source, e))
-            return
-
+    def _load(self, sources):
+        """
+        sources: list of (name, loader). Each source is loaded in its own row of widgets, in the given
+        order; one report at the end. A source that cannot be read is reported, the others are loaded.
+        """
         document = self.canvas_main_window.current_document()
         scheme   = document.scheme()
         registry = self.canvas_main_window.widget_registry
@@ -41,18 +42,29 @@ class SynedMenu(oasys_menu.OMenu):  # referenced through the module: the discove
             document.addLink(SchemeLink(source_node=source_node, source_channel=source_channel,
                                         sink_node=sink_node, sink_channel=sink_channel))
 
-        try:
-            nodes, report = build_canvas(beamline, create_node, scheme.widget_for_node, add_link,
-                                         y0=self._free_y(scheme))
-        except Exception as e:
-            self.showCriticalMessage("Error building the workspace from %s:\n%s" % (source, e))
-            return
+        mappings = discover_widget_mappings()
+        summary, details, attention = [], [], False
+        for index, (name, loader) in enumerate(sources):
+            label = os.path.basename(name) or name
+            try:
+                beamline = as_beamline(loader())
+                nodes, report = build_canvas(beamline, create_node, scheme.widget_for_node, add_link,
+                                             mappings=mappings if index == 0 else WidgetMappings(mappings.mappings),
+                                             y0=self._free_y(scheme))
+            except Exception as e:
+                summary.append("%s: ERROR, %s" % (label, e))
+                details.append("%s: ERROR, %s" % (label, e))
+                attention = True
+                continue
+            summary.append("%s: %d widget(s)" % (label, len(nodes)))
+            details += ["%s | %s" % (label, line) for line in report]
+            attention = attention or bool(report)
 
-        text = "%d widget(s) created from\n%s" % (len(nodes), source)
-        if report:
+        text = "\n".join(summary)
+        if attention:
             box = QMessageBox(QMessageBox.Warning, "Load SYNED beamline", text + "\n\nSome values need attention.",
                               QMessageBox.Ok, self.canvas_main_window)
-            box.setDetailedText("\n".join(report))
+            box.setDetailedText("\n".join(details))
             box.exec()
         else:
             QMessageBox.information(self.canvas_main_window, "Load SYNED beamline", text)
