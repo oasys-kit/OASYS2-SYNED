@@ -14,8 +14,8 @@ class OWIdealLens(OWOpticalElement):
     icon = "icons/ideal_lens.png"
     priority = 5
 
-    focal_x = Setting(0.0)
-    focal_y = Setting(0.0)
+    focal_x = Setting(10.0)
+    focal_y = Setting(10.0)
 
     def __init__(self):
         super().__init__()

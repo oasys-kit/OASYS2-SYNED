@@ -24,7 +24,7 @@ class OWGrating(OWOpticalElementWithSurfaceShape):
 
     coating_flag = Setting(0)
     coating_material = Setting("Pt")
-    coating_thickness = Setting(0.0)
+    coating_thickness = Setting(5e-8)
 
     grating_kind = Setting(0) # 0=Undefined, 1=Lamellar, 2=Blaze
     ruling_type = Setting(0) # 0=constant, 1=VLS

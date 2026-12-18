@@ -19,7 +19,7 @@ class OWMirror(OWOpticalElementWithSurfaceShape):
 
     coating_flag = Setting(1)
     coating_material = Setting("Pt")
-    coating_thickness = Setting(0.0)
+    coating_thickness = Setting(5e-8)
 
     def __init__(self):
         super().__init__()

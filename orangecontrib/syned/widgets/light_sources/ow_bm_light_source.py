@@ -14,9 +14,9 @@ class OWBMLightSource(OWLightSource):
     icon = "icons/bm.png"
     priority = 1
 
-    radius         = Setting(0.0)
-    magnetic_field = Setting(0.0)
-    length         = Setting(0.0)
+    radius         = Setting(6.671281904) # 1 T at the default 2 GeV
+    magnetic_field = Setting(1.0)
+    length         = Setting(0.1)
 
     def __init__(self):
         super().__init__()

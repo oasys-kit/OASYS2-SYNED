@@ -1,3 +1,4 @@
+from orangewidget.settings import Setting
 from oasys2.canvas.util.canvas_util import add_widget_parameters_to_module
 
 from orangecontrib.syned.widgets.gui.ow_optical_element import OWOpticalElementWithBoundaryShape
@@ -10,6 +11,13 @@ class OWSlit(OWOpticalElementWithBoundaryShape):
     description = "Syned: Slit"
     icon = "icons/slit.png"
     priority = 2
+
+    # apertures: 1 mm openings by default
+    width  = Setting(0.001)
+    height = Setting(0.001)
+    radius = Setting(0.001)
+    min_ax = Setting(0.001)
+    maj_ax = Setting(0.001)
 
     def __init__(self):
         super().__init__(allow_angle_radial=False, allow_angle_azimuthal=False)

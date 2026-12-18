@@ -210,13 +210,13 @@ class OWOpticalElementWithBoundaryShape(OWOpticalElement):
     horizontal_shift = Setting(0.0)
     vertical_shift = Setting(0.0)
 
-    width = Setting(0.0)
-    height = Setting(0.0)
+    width = Setting(0.01)
+    height = Setting(0.1)
 
-    radius = Setting(0.0)
+    radius = Setting(0.01)
 
-    min_ax = Setting(0.0)
-    maj_ax = Setting(0.0)
+    min_ax = Setting(0.01)
+    maj_ax = Setting(0.1)
     
     def draw_specific_box(self):
 
@@ -330,8 +330,8 @@ class OWOpticalElementWithSurfaceShape(OWOpticalElementWithBoundaryShape):
     is_cylinder = Setting(1)
     cylinder_direction = Setting(0)
     
-    p_surface = Setting(0.0)
-    q_surface = Setting(0.0)
+    p_surface = Setting(30.0)
+    q_surface = Setting(10.0)
 
     calculate_sphere_parameter = Setting(0)
     calculate_ellipsoid_parameter = Setting(0)
@@ -341,19 +341,19 @@ class OWOpticalElementWithSurfaceShape(OWOpticalElementWithBoundaryShape):
 
 
     # SPHERE
-    radius_surface = Setting(0.0)
+    radius_surface = Setting(100.0)
     
     # ELLIPSOID/HYPERBOLOID
-    min_ax_surface = Setting(0.0)
-    maj_ax_surface = Setting(0.0)
+    min_ax_surface = Setting(0.1)
+    maj_ax_surface = Setting(20.0)
 
     # PARABOLOID
-    parabola_parameter_surface = Setting(0.0)
+    parabola_parameter_surface = Setting(0.1)
     at_infinty_surface = Setting(0)
 
     # TORUS
-    min_radius_surface = Setting(0.0)
-    maj_radius_surface = Setting(0.0)
+    min_radius_surface = Setting(0.1)
+    maj_radius_surface = Setting(100.0)
 
     def draw_specific_box(self, tab_oe):
 

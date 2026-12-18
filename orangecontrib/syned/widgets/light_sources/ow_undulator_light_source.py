@@ -24,7 +24,7 @@ class OWUndulatorLightSource(OWInsertionDevice):
     icon = "icons/undulator.png"
     priority = 2
 
-    auto_energy = Setting(0.0)
+    auto_energy = Setting(10000.0)
     auto_harmonic_number = Setting(1)
 
     def __init__(self):

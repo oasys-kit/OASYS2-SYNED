@@ -203,7 +203,7 @@ class OWLightSource(OWWidget, openclass=True):
 
     def check_electron_beam(self):
         congruence.checkStrictlyPositiveNumber(self.electron_energy_in_GeV, "Energy")
-        congruence.checkStrictlyPositiveNumber(self.electron_energy_spread, "Energy Spread")
+        congruence.checkPositiveNumber(self.electron_energy_spread, "Energy Spread")
         congruence.checkStrictlyPositiveNumber(self.ring_current, "Ring Current")
 
         if self.type_of_properties == 0:

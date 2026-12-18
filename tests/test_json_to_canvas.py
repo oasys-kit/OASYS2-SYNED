@@ -158,7 +158,7 @@ def test_grating_vls_without_coating_keeps_vls():
     widget, notes = populate(original)
     assert "coating" in notes[0]
     assert notes[1:] == ["optical_element.coating: None in file, 'Pt' in widget",
-                         "optical_element.coating_thickness: None in file, 0.0 in widget"]
+                         "optical_element.coating_thickness: None in file, 5e-08 in widget"]
     rebuilt = rebuild(widget, original).get_optical_element()
     assert type(rebuilt) is GratingVLS and rebuilt._ruling_coeff_linear == 1.0
 
@@ -166,7 +166,6 @@ def test_grating_vls_without_coating_keeps_vls():
 def test_values_not_represented_are_reported():
     _, notes = populate(BeamlineElement(Grating(name="G", surface_shape=Plane(), ruling=600e3), COORD))
     assert notes == ["No boundary shape (unlimited): widget left with its default dimensions; set them before sending.",
-                     "the widget will refuse to send data: Width should be > 0",
                      "optical_element.boundary_shape: None in file, Rectangle in widget"]
 
     _, notes = populate(BeamlineElement(Mirror(name="M", boundary_shape=MultiplePatch(), surface_shape=Conic()), COORD))
@@ -182,6 +181,22 @@ def test_values_not_represented_are_reported():
     class MyMirror(Mirror): pass
     _, notes = populate(BeamlineElement(MyMirror(name="X", boundary_shape=RECT, surface_shape=Plane()), COORD))
     assert notes == ["optical_element: MyMirror in file, Mirror in widget"]
+
+
+@pytest.mark.parametrize("mapping", MAPPINGS.mappings, ids=lambda m: m.widget_class.__name__ + "-" + m.syned_class.__name__)
+def test_widget_defaults_are_valid(mapping):
+    """A new widget can send data with its default values."""
+    widget = make_widget(mapping.widget_name)
+    widget.check_data()
+    if mapping.light_source: widget.get_light_source()
+    else:                    widget.get_beamline_element()
+
+
+def test_zero_energy_spread_accepted():
+    source = LightSource(name="BM", electron_beam=ElectronBeam(energy_in_GeV=6.0, energy_spread=0.0, current=0.2),
+                         magnetic_structure=BendingMagnet(radius=23.5, magnetic_field=0.85, length=0.1))
+    widget, notes = populate(source)
+    assert notes == []
 
 
 def test_compare_dictionaries():
@@ -258,9 +273,7 @@ def test_discovery_problems_and_checks(fake_package):
                                                 BeamlineElement(Multilayer(name="ML", boundary_shape=RECT, surface_shape=Plane()), COORD)])
     nodes, report = FakeCanvas().build(beamline, mappings=mappings)
     assert len(nodes) == 2
-    assert report[2:] == ["M1: the widget will refuse to send data: Coating Thickness should be > 0",
-                          "M1: optical_element.coating: 'Rh' in file, 'Pt' in widget",
-                          "M1: optical_element.coating_thickness: 5e-08 in file, 0.0 in widget",
+    assert report[2:] == ["M1: optical_element.coating: 'Rh' in file, 'Pt' in widget",
                           "ML: could not populate the widget: populate_specific_from_syned() must be defined in OWNoSpecific"]
 
 # ---------------------------------------------------------------------------------------
@@ -325,12 +338,12 @@ def test_unsupported_elements_are_skipped_and_reported():
 
 
 def test_widget_check_failures_are_reported():
-    source = LightSource(name="BM", electron_beam=ElectronBeam(energy_in_GeV=6.0, energy_spread=0.0, current=0.2),
+    source = LightSource(name="BM", electron_beam=ElectronBeam(energy_in_GeV=6.0, energy_spread=0.001, current=0.0),
                          magnetic_structure=BendingMagnet(radius=23.5, magnetic_field=0.85, length=0.1))
     no_surface = BeamlineElement(Mirror(name="M", boundary_shape=RECT), COORD)
     nodes, report = FakeCanvas().build(Beamline(light_source=source, beamline_elements_list=[no_surface]))
     assert len(nodes) == 2
-    assert report == ["BM: the widget will refuse to send data: Energy Spread should be > 0",
+    assert report == ["BM: the widget will refuse to send data: Ring Current should be > 0",
                       "M: No surface shape defined (generic SurfaceShape): widget left as Plane; set it before sending.",
                       "M: optical_element.surface_shape: SurfaceShape in file, Plane in widget"]
 

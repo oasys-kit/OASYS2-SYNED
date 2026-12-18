@@ -28,7 +28,12 @@ class OWCrystal(OWOpticalElementWithSurfaceShape):
     asymmetry_flag = Setting(0)
     asymmetry_angle = Setting(0.0)
     thickness_thin_or_thick = Setting(0)  # 0=thin, 1=thick
-    thickness = Setting(0.0)
+    thickness = Setting(1e-4)
+
+    width  = Setting(0.01) # boundary: 1 cm x 1 cm
+    height = Setting(0.01)
+    min_ax = Setting(0.01)
+    maj_ax = Setting(0.01)
     diffraction_geometry = Setting(DiffractionGeometry.BRAGG)
 
     def __init__(self):
