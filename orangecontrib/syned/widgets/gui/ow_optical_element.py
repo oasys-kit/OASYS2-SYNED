@@ -207,6 +207,8 @@ class OWOpticalElement(OWWidget, WidgetDecorator, openclass=True):
 class OWOpticalElementWithBoundaryShape(OWOpticalElement):
     # BOUNDARY
 
+    ALLOW_ZERO_BOUNDARY = False # True for apertures and stops (zero width, height, radius or axes accepted)
+
     horizontal_shift = Setting(0.0)
     vertical_shift = Setting(0.0)
 
@@ -311,14 +313,16 @@ class OWOpticalElementWithBoundaryShape(OWOpticalElement):
         congruence.checkNumber(self.horizontal_shift, "Horizontal Shift")
         congruence.checkNumber(self.vertical_shift, "Vertical Shift")
 
+        # apertures and stops (Slit, BeamStopper) accept zero dimensions
+        check = congruence.checkPositiveNumber if self.ALLOW_ZERO_BOUNDARY else congruence.checkStrictlyPositiveNumber
         if self.shape == 0:
-            congruence.checkStrictlyPositiveNumber(self.width, "Width")
-            congruence.checkStrictlyPositiveNumber(self.height, "Height")
+            check(self.width, "Width")
+            check(self.height, "Height")
         elif self.shape == 1:
-            congruence.checkStrictlyPositiveNumber(self.radius, "Radius")
+            check(self.radius, "Radius")
         elif self.shape == 2:
-            congruence.checkStrictlyPositiveNumber(self.min_ax, "(Boundary) Minor Axis")
-            congruence.checkStrictlyPositiveNumber(self.maj_ax, "(Boundary) Major Axis")
+            check(self.min_ax, "(Boundary) Minor Axis")
+            check(self.maj_ax, "(Boundary) Major Axis")
             
 # --------------------------------------------------------------
 

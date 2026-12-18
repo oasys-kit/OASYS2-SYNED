@@ -192,6 +192,21 @@ def test_widget_defaults_are_valid(mapping):
     else:                    widget.get_beamline_element()
 
 
+@pytest.mark.parametrize("cls", [Slit, BeamStopper])
+@pytest.mark.parametrize("boundary", [Rectangle(0.0, 0.0, 0.0, 0.0), Ellipse(0.0, 0.0, 0.0, 0.0)], ids=["rectangle", "ellipse"])
+def test_zero_size_apertures_and_stops_accepted(cls, boundary):
+    original = BeamlineElement(cls(name="zero", boundary_shape=boundary), COORD_NORMAL)
+    widget, notes = populate(original)
+    assert notes == []
+    assert_close(original.to_dictionary(), rebuild(widget, original).to_dictionary())
+
+
+def test_zero_size_refused_for_mirrors():
+    widget, notes = populate(BeamlineElement(Mirror(name="M", boundary_shape=Rectangle(0.0, 0.0, 0.0, 0.0), surface_shape=Plane(),
+                                                    coating="Pt", coating_thickness=1e-8), COORD))
+    assert notes == ["the widget will refuse to send data: Width should be > 0"]
+
+
 def test_zero_energy_spread_accepted():
     source = LightSource(name="BM", electron_beam=ElectronBeam(energy_in_GeV=6.0, energy_spread=0.0, current=0.2),
                          magnetic_structure=BendingMagnet(radius=23.5, magnetic_field=0.85, length=0.1))

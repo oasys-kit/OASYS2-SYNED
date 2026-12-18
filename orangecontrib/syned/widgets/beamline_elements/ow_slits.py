@@ -12,6 +12,8 @@ class OWSlit(OWOpticalElementWithBoundaryShape):
     icon = "icons/slit.png"
     priority = 2
 
+    ALLOW_ZERO_BOUNDARY = True # zero width/height accepted
+
     # apertures: 1 mm openings by default
     width  = Setting(0.001)
     height = Setting(0.001)
