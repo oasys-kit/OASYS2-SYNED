@@ -32,7 +32,7 @@ from syned.storage_ring.magnetic_structures.undulator import Undulator
 from syned.storage_ring.magnetic_structures.wiggler import Wiggler
 from syned.util.json_tools import load_from_json_file, load_from_json_text
 
-from orangecontrib.syned.util.json_to_canvas import (discover_widget_mappings, configured_packages, compare_dictionaries,
+from syned_gui.json_loading.json_to_canvas import (discover_widget_mappings, configured_packages, compare_dictionaries,
                                                      populate_widget, plan_beamline, build_canvas, as_beamline)
 
 from conftest import make_widget, assert_close
