@@ -226,7 +226,7 @@ def test_compare_dictionaries():
 # ---------------------------------------------------------------------------------------
 
 def test_discovery_of_installed_addons():
-    assert configured_packages()[:2] == SYNED_PACKAGES  # config_from_json of orangecontrib.syned
+    assert set(SYNED_PACKAGES) <= set(configured_packages())  # config_from_json of orangecontrib.syned (any add-on order)
     mappings = discover_widget_mappings(SYNED_PACKAGES)  # other add-ons (e.g. wofry) may add their own widgets
     assert mappings.problems == []
     found = {m.syned_class.__name__: m.widget_class.__name__ for m in mappings.mappings}

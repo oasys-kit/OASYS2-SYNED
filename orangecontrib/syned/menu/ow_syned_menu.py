@@ -26,6 +26,16 @@ class SynedMenu(oasys_menu.OMenu):  # referenced through the module: the discove
         url = url.strip()
         if ok and url: self._load([(url, lambda: load_from_json_url(url))])
 
+    TITLE = "Load SYNED beamline"
+
+    def discover_mappings(self):
+        """The widgets used for the elements (all add-ons; menus of other add-ons restrict them)."""
+        return discover_widget_mappings()
+
+    def convert(self, obj):
+        """Hook for menus of other add-ons (e.g. upgrade plain syned to their classes): returns (obj, notes)."""
+        return obj, []
+
     def _load(self, sources):
         """
         sources: list of (name, loader). Each source is loaded in its own row of widgets, in the given
@@ -42,12 +52,13 @@ class SynedMenu(oasys_menu.OMenu):  # referenced through the module: the discove
             document.addLink(SchemeLink(source_node=source_node, source_channel=source_channel,
                                         sink_node=sink_node, sink_channel=sink_channel))
 
-        mappings = discover_widget_mappings()
+        mappings = self.discover_mappings()
         summary, details, attention = [], [], False
         for index, (name, loader) in enumerate(sources):
             label = os.path.basename(name) or name
             try:
-                beamline = as_beamline(loader())
+                obj, notes = self.convert(loader())
+                beamline = as_beamline(obj)
                 nodes, report = build_canvas(beamline, create_node, scheme.widget_for_node, add_link,
                                              mappings=mappings if index == 0 else WidgetMappings(mappings.mappings),
                                              y0=self._free_y(scheme))
@@ -57,17 +68,18 @@ class SynedMenu(oasys_menu.OMenu):  # referenced through the module: the discove
                 attention = True
                 continue
             summary.append("%s: %d widget(s)" % (label, len(nodes)))
+            report = list(notes) + list(report)
             details += ["%s | %s" % (label, line) for line in report]
             attention = attention or bool(report)
 
         text = "\n".join(summary)
         if attention:
-            box = QMessageBox(QMessageBox.Warning, "Load SYNED beamline", text + "\n\nSome values need attention.",
+            box = QMessageBox(QMessageBox.Warning, self.TITLE, text + "\n\nSome values need attention.",
                               QMessageBox.Ok, self.canvas_main_window)
             box.setDetailedText("\n".join(details))
             box.exec()
         else:
-            QMessageBox.information(self.canvas_main_window, "Load SYNED beamline", text)
+            QMessageBox.information(self.canvas_main_window, self.TITLE, text)
 
     @staticmethod
     def _free_y(scheme, y0=150, dy=150):
