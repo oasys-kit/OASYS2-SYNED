@@ -196,7 +196,7 @@ def plan_beamline(beamline, mappings):
     items, unsupported = [], []
 
     light_source = beamline.get_light_source()
-    if light_source is not None:
+    if light_source is not None and type(light_source).__name__ != "EmptyLightSource":  # EmptyLightSource: no source
         # a widget for the light source class itself (e.g. a wofry source), else for its magnetic structure
         mapping = mappings.find(light_source, light_source=True)
         magnetic_structure = light_source.get_magnetic_structure()
