@@ -6,6 +6,7 @@ import os
 import sys
 import glob
 import textwrap
+import importlib
 
 import numpy
 import pytest
@@ -226,7 +227,7 @@ def test_compare_dictionaries():
 
 def test_discovery_of_installed_addons():
     assert configured_packages()[:2] == SYNED_PACKAGES  # config_from_json of orangecontrib.syned
-    mappings = discover_widget_mappings()
+    mappings = discover_widget_mappings(SYNED_PACKAGES)  # other add-ons (e.g. wofry) may add their own widgets
     assert mappings.problems == []
     found = {m.syned_class.__name__: m.widget_class.__name__ for m in mappings.mappings}
     assert found == {"BendingMagnet": "OWBMLightSource", "Undulator": "OWUndulatorLightSource", "Wiggler": "OWWigglerLightSource",
@@ -397,3 +398,76 @@ def test_menu_discovered():
     menus = list(discovery.omenus_from_package("orangecontrib.syned.menu"))
     assert [type(m).__name__ for m in menus] == ["SynedMenu"]
     assert menus[0].getSubMenuNamesList() == ["Load SYNED beamline from JSON file(s)...", "Load SYNED beamline from JSON URL..."]
+
+
+# ---------------------------------------------------------------------------------------
+# widgets of other add-ons: own link channel, light source classes, propagation settings
+# ---------------------------------------------------------------------------------------
+
+OTHER_ADDON = """
+from syned.storage_ring.light_source import LightSource
+from syned.beamline.beamline import Beamline
+from syned.beamline.optical_elements.absorbers.slit import Slit
+
+class PkgSource(LightSource): pass        # an add-on light source, without magnetic structure
+
+class PkgSlit(Slit): pass
+
+class PkgBeamline(Beamline):
+    def __init__(self, light_source=None, beamline_elements_list=None, infos=None):
+        super().__init__(light_source=light_source, beamline_elements_list=beamline_elements_list)
+        self._infos = infos or []
+    def get_propagation_info_list(self): return self._infos
+
+class _Fake:
+    json_link_channel = "Pkg Data"
+    def check_data(self): pass
+
+class OWPkgSource(_Fake):
+    @classmethod
+    def syned_classes(cls): return (PkgSource,)
+    def populate_from_syned(self, light_source): self.obj = light_source; return []
+    def get_light_source(self): return self.obj
+
+class OWPkgSource2D(OWPkgSource):          # same class, chosen by accepts_syned()
+    @classmethod
+    def accepts_syned(cls, light_source): return light_source.get_name().endswith("2D")
+
+class OWPkgSlit(_Fake):
+    @classmethod
+    def syned_classes(cls): return (PkgSlit,)
+    def populate_from_syned(self, beamline_element): self.obj = beamline_element; return []
+    def populate_propagation_from_syned(self, info): self.info = info; return ["propagator %s" % info["propagator"]]
+    def get_beamline_element(self): return self.obj
+"""
+
+@pytest.fixture
+def other_addon(tmp_path, monkeypatch):
+    package = tmp_path / "fake_addon_widgets"
+    package.mkdir()
+    (package / "__init__.py").write_text("")
+    (package / "ow_pkg.py").write_text(textwrap.dedent(OTHER_ADDON))
+    monkeypatch.syspath_prepend(str(tmp_path))
+    yield importlib.import_module("fake_addon_widgets.ow_pkg")
+    for name in [m for m in sys.modules if m.startswith("fake_addon_widgets")]: del sys.modules[name]
+
+
+def test_other_addon_channel_source_and_propagation(other_addon):
+    mappings = discover_widget_mappings(SYNED_PACKAGES + ["fake_addon_widgets"])
+    beamline = other_addon.PkgBeamline(light_source=other_addon.PkgSource(name="src"),
+                                       infos=[{"propagator": "Zoom"}, {}])
+    beamline.append_beamline_element(BeamlineElement(other_addon.PkgSlit(name="s1", boundary_shape=RECT), COORD))
+    beamline.append_beamline_element(BeamlineElement(Screen(name="scr"), COORD))  # a SYNED widget: other channel
+    canvas = FakeCanvas()
+    nodes, report = canvas.build(beamline, mappings=mappings)
+
+    assert [n[1].rsplit(".", 1)[1] for n in nodes] == ["OWPkgSource", "OWPkgSlit", "OWScreen"]
+    assert canvas.links == [(0, "Pkg Data", 1, "Pkg Data")]
+    assert canvas.widgets[nodes[1]].info == {"propagator": "Zoom"}
+    assert report == ["s1: propagator Zoom", "scr: not linked to the previous widget (channels Pkg Data and Syned Data)"]
+
+
+def test_accepts_syned_chooses_between_widgets_of_the_same_class(other_addon):
+    mappings = discover_widget_mappings(["fake_addon_widgets"])
+    assert mappings.find(other_addon.PkgSource(name="src 2D"), light_source=True).widget_class.__name__ == "OWPkgSource2D"
+    assert mappings.find(other_addon.PkgSource(name="src"), light_source=True).widget_class.__name__ == "OWPkgSource"
